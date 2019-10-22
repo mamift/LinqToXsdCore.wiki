@@ -1,6 +1,6 @@
 # LinqToXsdCore
 
-The contents of this wiki is intended to preserve some of the old documentation Microsoft wrote in the early development of LinqToXsd. This wiki details the lower-level technical features of LinqToXsd.
+The contents of this wiki is intended to preserve some of the original (but still valid) documentation Microsoft wrote in the early development of LinqToXsd. This wiki details the lower-level technical features of LinqToXsd.
 
 ## What is LINQ to XSD? 
 The LINQ to XSD technology provides .NET developers with support for typed XML programming. LINQ to XSD contributes to the LINQ project (.NET Language Integrated Query); in particular, LINQ to XSD enhances the existing LINQ to XML technology. To get an idea, consider the following C# fragment for a LINQ to XML query that computes the total over the items in a XML tree for a purchase order:
