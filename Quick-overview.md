@@ -1,4 +1,3 @@
-# Quick overview
 The following details a quick technical overview of what LinqToXsd provides to a programmer dealing with XML that has accompanying XSD.
 
 ## Sample XML data
