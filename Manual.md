@@ -1,5 +1,5 @@
 # 1. Introduction
-This manual covers some topics of LINQ to XSD that a user may need to know. Because it was written all the way back in 2008 when LinqToXsd was still in beta, there are some parts of it that are outdated, however most of it still is valid for this .NET Core port of the project.
+This manual covers some topics of LINQ to XSD that a user may need to know. Note that it was written back in 2008, so there may be parts of it that are outdated, however as far as I can tell, almost all of it is still valid for this .NET Core port of the project.
 
 Section 2 of this manual describes the API of the classes that LINQ to XSD generates from XML schemas.
 
