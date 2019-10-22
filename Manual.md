@@ -1,5 +1,5 @@
 # 1. Introduction
-This manual covers some topics of LINQ to XSD that a user may need to know.
+This manual covers some topics of LINQ to XSD that a user may need to know. Because it was written all the way back in 2008 when LinqToXsd was still in beta, there are some parts of it that are outdated, however most of it still is valid for this .NET Core port of the project.
 
 Section 2 of this manual describes the API of the classes that LINQ to XSD generates from XML schemas.
 
@@ -266,3 +266,250 @@ We can load the instance and access the wildcard as follows:
 var p = Product.Load(...);
 var w = p.Any.First();
 ```
+
+# 3. Customization of XML objects
+## 3.1 Mapping-time customization
+
+LINQ to XSD deliberately limits the degree of mapping-time customization:
+* LINQ to XSD focuses on canonical as opposed to free-wheeling X-to-O mapping.
+* The canonical mapping is meant to apply to all possible schemas.
+
+LINQ to XSD can take into account a configuration file that may control the following mapping details:
+* Mapping of XML namespaces to CLR namespaces.
+* Systematic conversion of nested, anonymous complex types into complex-type definitions.
+
+The characteristics of the configuration files are these:
+* Configurations are specified in an XML format with a designated namespace.
+* The command line processor of LINQ to XSD offers an option for the configuration file.
+* A LINQ to XSD VS project may designate a configuration file.
+Please, use the build action ‘LinqToXsdConfiguration’.
+
+Mapping namespaces
+The following sample maps http://www.example.com/PO1 to `LinqToXsdSamples.Schemas.PO1`.
+The default mapping for http://www.example.com/PO1 would have been `www.example.com.PO1`.
+```XML
+<Configuration xmlns="http://www.microsoft.com/xml/schema/linq">
+  <Namespaces>
+    <Namespace
+      Schema="http://www.example.com/PO1" 
+      Clr="LinqToXsdSamples.Schemas.PO1"/>
+  </Namespaces>
+</Configuration>
+```
+By choosing `Schema=""`, one can also map an XML schema without target namespace to a CLR namespace.
+ 
+De-anonymization of schemas
+This schema normalization can be requested as follows:
+```XML
+<Configuration xmlns="http://www.microsoft.com/xml/schema/linq">
+  <Transformation xmlns="http://www.microsoft.com/FXT">
+    <Deanonymize/>
+  </Transformation>
+</Configuration>
+```
+*Note: Schema normalization is a very experimental feature of the current release of LINQ to XSD. The feature has not been tested to scale to arbitrary and sized schemas.*
+
+For inferred schemas, which tend to use a lot of nesting, this transformation is generally advisable.
+To explain the effect of the flattening transformation, let us look at a sample.
+Here is an element declaration that uses nested, anonymous complex types:
+```XML
+<xs:element name="book">
+    <xs:complexType>
+    <xs:sequence>
+        <xs:choice maxOccurs="unbounded">
+        <xs:element name="title" type="xs:string" />
+        <xs:element maxOccurs="unbounded" name="author">
+            <xs:complexType>
+            <xs:sequence>
+                <xs:element name="last" type="xs:string" />
+                <xs:element name="first" type="xs:string" />
+            </xs:sequence>
+            </xs:complexType>
+        </xs:element>
+        <xs:element name="editor">
+            <xs:complexType>
+            <xs:sequence>
+                <xs:element name="last" type="xs:string" />
+                <xs:element name="first" type="xs:string" />
+                <xs:element name="affiliation">
+                <xs:complexType>
+                    <xs:simpleContent>
+                    <xs:extension base="xs:string">
+                        <xs:attribute name="type" type="xs:string" use="required" />
+                    </xs:extension>
+                    </xs:simpleContent>
+                </xs:complexType>
+                </xs:element>
+            </xs:sequence>
+            </xs:complexType>
+        </xs:element>
+        <xs:element name="publisher" type="xs:string" />
+        <xs:element name="price" type="xs:decimal" />
+        </xs:choice>
+    </xs:sequence>
+    <xs:attribute name="year" type="xs:unsignedShort" use="required" />
+    </xs:complexType>
+</xs:element>
+```
+
+Mapping the above XML schema, with its nesting structure, to an object model, as is, would result in nested .NET classes, which are inconvenient to work with. Flattening results in a schema with the following complex-type definitions, which in turn are mapped to normal .NET classes, which are convenient to work with.
+```XML
+<xs:complexType name="book">
+<xs:sequence>
+    <xs:choice maxOccurs="unbounded">
+    <xs:element name="title" type="xs:string" />
+    <xs:element maxOccurs="unbounded" name="author" type="author" />
+    <xs:element name="editor" type="editor" />
+    <xs:element name="publisher" type="xs:string" />
+    <xs:element name="price" type="xs:decimal" />
+    </xs:choice>
+</xs:sequence>
+<xs:attribute name="year" type="xs:unsignedShort" use="required" />
+</xs:complexType>
+
+<xs:complexType name="author">
+<xs:sequence>
+    <xs:element name="last" type="xs:string" />
+    <xs:element name="first" type="xs:string" />
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="editor">
+<xs:sequence>
+    <xs:element name="last" type="xs:string" />
+    <xs:element name="first" type="xs:string" />
+    <xs:element name="affiliation" type="affiliation" />
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="affiliation">
+<xs:simpleContent>
+    <xs:extension base="xs:string">
+    <xs:attribute name="type" type="xs:string" use="required" />
+    </xs:extension>
+</xs:simpleContent>
+</xs:complexType>
+```
+
+## 3.2 Compile-time customization
+
+The classes generated by LINQ to XSD can be customized in the ways that are generally available for .NET object models in source form. It is normally unreasonable to actually modify the generated code itself; the code is rather complex, any code changes will be lost after class re-generation. However, subclassing or partial-class extension can be used effectively. It turns out that subclassing is of relatively limited use in practice but partial-class extension is a vital mechanism for adding members to the classes that were generated by LINQ to XSD.
+
+We will discuss a simple example below.
+An advanced example is covered by the LinqToXsdDemo solution; see the sample file Evaluate.cs.
+
+In the overview document (in Section 3.3), we experimented with the problem of formatting US addresses. At that point, we simply defined a static method, Format, in the user scope. Now it turns out that this formatting method is actually a sensible candidate for the virtual ToString method, when specializing this method for business objects for US addresses.
+
+We recall the relevant XML schema for convenience:
+```XML
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://www.example.com/Address">
+
+  <xs:complexType name="USAddress">
+    <xs:sequence>
+      <xs:choice>
+        <xs:element name="Street" type="xs:string"/>
+        <xs:element name="POBox" type="xs:int"/>
+      </xs:choice>
+      <xs:element name="City" type="xs:string"/>
+      <xs:element name="Zip" type="xs:int"/>
+      <xs:element name="State" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+```
+Formatting can be attached as an overriding ToString implementation to the generated CLR namespace by re-entering this CLR namespace and the relevant class as follows; there is really nothing LINQ to XSD-specific about this use of partial classes, but it is worth stressing that partial classes are useful for LINQ to XSD:
+
+```C#
+namespace www.example.com.Address
+{
+    public partial class USAddress
+    {
+        public override string ToString()
+        {
+            string variablePart = null;
+            if (this.Street != null)
+                variablePart = this.Street;
+            else if (this.POBox != null)
+                variablePart = "PO Box " + this.POBox;
+            return 
+                  variablePart + "\n"
+                + this.City + ", "
+                + this.State + " "
+                + this.Zip;
+        }
+    }
+}
+```
+## 3.3 Post-compile-time customization
+
+Partial-class extension cannot be used to adapt object models that are only available in compiled form. This fact affects a user who is not provided with the original schema or the sources for the generated classes. Extension methods (as of C# 3.0) can be used to add behavior even to compiled object types. The LINQ to XML annotation facility can be used to add data even to compiled object types.
+
+We will discuss a simple example for extension methods below.
+We refer to the LINQ to XML documentation regarding the advanced subject of `XElement` annotations. 
+
+Suppose we have readily compiled the object model for US addresses, as used in the previous section. In this case, we cannot add new, native methods. The existing language support for extension methods can be used in a way that is similar to partial classes – even though extension methods are less expressive. That is, we may add a formatting method to the class USAddress so that formatting can be invoked through instance-method syntax.
+
+```C#
+namespace www.example.com.Address
+{
+    public static class USAddressExtension
+    {
+        public static string Format(this USAddress anAddress)
+        {
+            //  Functionality as before
+        }
+    }
+}
+```
+# 4. Using LINQ to XSD in .NET Core apps
+
+Install the `dotnet tool` nuget package by following the instructions [here](https://github.com/mamift/LinqToXsdCore/blob/master/LinqToXsd/README.md).
+
+# Miscellaneous
+
+## 5.1 Appending setters
+
+The overview document discussed the difference between insert vs. append semantics for setters.
+The following details illustrate the append semantics in greater detail.
+The encounter and use of append semantics is seen as an edge-case scenario for LINQ to XSD.
+Consider the following ‘tricky’ content model:
+```XML
+<xs:element name="tricky">
+    <xs:complexType>
+    <xs:sequence>
+        <xs:element name="a" type="xs:string"/>
+        <xs:sequence minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="b" type="xs:string"/>
+        <xs:element name="c" type="xs:string" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:sequence>
+    </xs:complexType>
+</xs:element>
+```
+
+Let’s aim at the following XML tree:
+```XML
+<tricky>
+  <a>1</a>
+  <b>2</b>
+  <c>3</c>
+  <c>4</c>
+  <b>5</b>
+  <c>6</c>
+</tricky>
+```
+Expression-oriented object initialization is insufficient for the construction of ‘tricky’ elements.
+The trouble is that b’s and c’s must be added (grouped) in a certain manner.
+Statement-oriented construction serves these ‘tricky’ content models.
+ 
+```C#
+var t = new tricky();
+t.a = "1";
+t.b.Add("2");
+t.c.Add("3");
+t.c.Add("4");
+t.b.Add("5");
+t.c.Add("6");
+```
+
+Here we essentially rely on the append semantics. That is, the desired order of the b’s and c’s is implied by using the appending setters in that order.
