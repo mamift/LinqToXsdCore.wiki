@@ -1,4 +1,3 @@
-# Design Principles
 This section explains the design principles behind LinqToXsd.
 
 ## Canonical type mapping
