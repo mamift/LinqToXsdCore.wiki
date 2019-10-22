@@ -397,7 +397,7 @@ Semantically, the `XRoot` class is the typed variation on LINQ to XML’s XDocum
 
 The `XRoot` class provides constructors and getters (per root element declaration of the original XML schema). These services help in creating and observing global element declarations. We recall that complete XML trees are necessarily of the type of a global element declaration (which is therefore also called root-element declaration). Hence, the `XRoot` class makes it easier to construct and explore complete XML trees without the need to ‘guess on class names’, without confusing auxiliary classes for complex-type definitions with the more essential classes for root-element declarations. 
 
-Here is the interface of the XRoot class for the project of [[Sample-XML-data]].
+Here is the interface of the XRoot class for the project of [[Quick overview]].
 
 ```C#
 public class XRoot {  
