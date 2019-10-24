@@ -153,28 +153,28 @@ class Item: XTypedElement {
 For the reader’s convenience, here is a self-contained sample program with a Main function.
 ```C#
 using System;
-    using System.Query;
-    using www.example.com.Orders;
+using System.Query;
+using www.example.com.Orders;
 
-    public class Program 
-    {
-        static double CalculateTotal(Batch batch) 
-        {
-            return
-                (from purchaseOrder in batch.PurchaseOrder
-                 from item in purchaseOrder.Item
-                 select item.Price * item.Quantity
-                ).Sum();
-        }
+public class Program 
+{
+  static double CalculateTotal(Batch batch) 
+  {
+    return
+      (from purchaseOrder in batch.PurchaseOrder
+       from item in purchaseOrder.Item
+       select item.Price * item.Quantity
+      ).Sum();
+  }
 
-        public static void Main()
-        {
-            // Load an element with orders
-            var os = Batch.Load("../../XMLFile1.xml");
+  public static void Main()
+  {
+    // Load an element with orders
+    var os = Batch.Load("../../XMLFile1.xml");
 
-            // Calculuate and print the total
-            var total = CalculateTotal(os);
-            Console.WriteLine(total);
-        }
-    }
+    // Calculuate and print the total
+    var total = CalculateTotal(os);
+    Console.WriteLine(total);
+  }
+}
 ```
